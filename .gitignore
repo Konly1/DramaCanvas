@@ -1,0 +1,43 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and environment files
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Local databases and project data
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.db
+local-library/
+.drama_canvas/
+
+# QA, private data, and scratch output
+qa/
+QA/
+private/
+scratch/
+tmp/
+
+# Logs and caches
+*.log
+logs/
+.cache/
+
+# Office temp files and OS/editor noise
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

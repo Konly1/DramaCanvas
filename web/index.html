@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剧情画布 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-workspace="script">
+  <a class="skip-link" href="#stage">跳到工作区</a>
+  <header id="masthead" class="masthead">
+    <div class="header-left">
+      <div class="brand">
+        <h1>剧情画布</h1>
+        <span id="project-name" class="project-name">本地项目</span>
+      </div>
+      <div class="episode-bar" aria-label="分集与项目库">
+        <select id="episode-select" aria-label="当前分集" disabled></select>
+        <button id="new-episode" class="quiet" type="button" disabled>新建分集</button>
+      </div>
+    </div>
+    <span id="library-path" class="library-path" title="">项目库</span>
+    <nav class="header-actions" aria-label="工作区">
+      <button class="quiet" type="button" data-dialog="project-dialog">项目</button>
+      <button class="quiet" type="button" data-dialog="assets-dialog">素材</button>
+      <span id="session-status" class="session-status" data-state="pending">连接中</span>
+    </nav>
+  </header>
+
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+  <main class="workbench">
+    <aside class="column column-left" aria-label="镜头选择">
+      <section class="panel shots-panel">
+        <div class="section-line">
+          <h2>镜头</h2>
+          <span id="shot-count" class="count">0</span>
+        </div>
+        <ol id="shot-list" class="shot-list"></ol>
+        <p id="shot-empty" class="hint">无镜头。</p>
+        <nav id="shot-pager" class="pager" aria-label="镜头分页" hidden>
+          <button id="shot-prev" class="quiet" type="button">上一页</button>
+          <span id="shot-page" class="count">1 / 1</span>
+          <button id="shot-next" class="quiet" type="button">下一页</button>
+        </nav>
+        <form id="shot-create-form" class="mini-form">
+          <div class="shot-create-row">
+            <input id="shot-create-title" type="text" aria-label="新镜头标题（可选）" maxlength="200" autocomplete="off" placeholder="镜头标题（可选）">
+            <button class="quiet" type="submit">新建</button>
+          </div>
+          <p id="shot-insert-hint" class="hint">末尾插入</p>
+        </form>
+      </section>
+    </aside>
+
+    <section class="column column-center" id="stage" aria-label="当前镜头与工作区">
+      <section id="script-workspace" class="panel workspace-panel script-workspace" data-workspace-panel="script" aria-label="分镜工作区">
+        <div class="section-line">
+          <h2>分镜 · 镜头表</h2>
+          <span id="script-state" class="count">未选择</span>
+        </div>
+        <aside id="episode-script-panel" class="episode-script-panel" data-script-mode="edit" aria-label="分集剧本" hidden>
+          <div class="section-line tight">
+            <h3>分集剧本</h3>
+            <span id="episode-script-status" class="count">未载入</span>
+          </div>
+          <div class="episode-script-modes" role="group" aria-label="剧本查看模式">
+            <button id="episode-script-preview-toggle" class="quiet" type="button" aria-pressed="false">预览</button>
+            <button id="episode-script-edit-toggle" class="quiet" type="button" aria-pressed="true">编辑</button>
+          </div>
+          <div class="episode-script-edit">
+            <label class="field compact">
+              <textarea id="episode-script-text" aria-label="剧本文本" rows="12" maxlength="200000" spellcheck="false" placeholder="当前分集剧本…"></textarea>
+            </label>
+          </div>
+          <div id="episode-script-preview" class="episode-script-preview" role="document" aria-label="剧本预览"></div>
+          <label class="episode-script-pick" for="episode-script-file">载入剧本</label>
+          <input id="episode-script-file" class="episode-script-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+        </aside>
+        <aside id="public-assets-panel" class="public-assets-panel" aria-label="分镜资产" hidden>
+          <div class="section-line tight">
+            <h3>分镜资产</h3>
+            <span id="public-assets-status" class="count">未载入</span>
+          </div>
+          <div id="public-asset-filter" class="public-asset-filter" role="group" aria-label="资产类别">
+            <button type="button" class="quiet" data-public-asset-category="character" aria-pressed="true">人物</button>
+            <button type="button" class="quiet" data-public-asset-category="scene" aria-pressed="false">场景</button>
+            <button type="button" class="quiet" data-public-asset-category="prop" aria-pressed="false">道具</button>
+          </div>
+          <form id="public-asset-form" class="public-asset-form" hidden>
+            <select id="public-asset-category" aria-label="新资产类别">
+              <option value="character">人物</option>
+              <option value="scene">场景</option>
+              <option value="prop">道具</option>
+            </select>
+            <input id="public-asset-name" type="text" maxlength="80" autocomplete="off" placeholder="资产名称" aria-label="资产名称">
+            <div class="public-asset-form-actions">
+              <button id="public-asset-create" class="quiet" type="submit">保存</button>
+              <button id="public-asset-cancel" class="quiet" type="button">取消</button>
+            </div>
+          </form>
+          <p id="public-asset-empty" class="public-assets-empty" hidden>暂无资产。</p>
+          <ul id="public-asset-list" class="public-asset-list"></ul>
+        </aside>
+        <p id="script-shot-label" class="workspace-shot-line" hidden>未选择镜头。</p>
+        <div class="storyboard-toolbar">
+          <p id="storyboard-total" class="storyboard-total" aria-live="polite">
+            <span class="storyboard-total-item"><strong data-storyboard-total="shots">0</strong> 镜</span>
+            <span class="storyboard-total-item">计划 <strong data-storyboard-total="planned">0</strong>s</span>
+            <span class="storyboard-total-item">待补 <strong data-storyboard-total="missing">0</strong></span>
+          </p>
+          <div class="storyboard-tools">
+            <button id="add-storyboard-shot" class="quiet" type="button" title="加镜（Alt+S）" aria-keyshortcuts="Alt+S">加镜</button>
+            <input id="storyboard-filter" type="search" placeholder="筛选描述…" aria-label="筛选分镜行" autocomplete="off">
+            <select id="storyboard-status-filter" aria-label="分镜状态筛选">
+              <option value="all">全部状态</option>
+              <option value="complete">已完整</option>
+              <option value="missing">待完善</option>
+            </select>
+            <div id="storyboard-columns" class="storyboard-columns">
+              <button id="storyboard-columns-toggle" class="quiet" type="button" aria-expanded="false" aria-controls="storyboard-column-choices">列</button>
+              <div id="storyboard-column-choices" class="storyboard-column-choices" hidden>
+                <label><input type="checkbox" data-storyboard-column-toggle="thumbnail" checked>缩略图</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="description" checked>画面内容</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="characters" checked>人物</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="scene" checked>场景</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="shot_size" checked>景别</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="camera_move" checked>运镜</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="planned_duration" checked>时长(s)</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="narration" checked>旁白</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="audio_bgm" checked>音效BGM</label>
+                <label><input type="checkbox" data-storyboard-column-toggle="notes" checked>备注</label>
+              </div>
+            </div>
+            <button id="toggle-episode-script" class="quiet" type="button" aria-expanded="false" aria-controls="episode-script-panel" title="分集剧本（Alt+B）" aria-keyshortcuts="Alt+B">剧本</button>
+            <button id="toggle-public-assets" class="quiet" type="button" aria-expanded="false" aria-controls="public-assets-panel" title="分镜资产">资产</button>
+            <a id="export-storyboard-csv" class="quiet-link" href="/api/storyboard/export.csv" download>导出CSV</a>
+            <button id="print-storyboard" class="quiet" type="button">PDF 预览</button>
+            <button id="open-storyboard-import" class="quiet" type="button">导入</button>
+          </div>
+        </div>
+        <div id="storyboard-scroll" class="storyboard-scroll">
+          <table id="storyboard-table" class="storyboard-table">
+            <thead>
+              <tr>
+                <th scope="col" data-storyboard-column="handle" class="storyboard-col-handle"></th>
+                <th scope="col" data-storyboard-column="number" class="storyboard-col-number">镜号</th>
+                <th scope="col" data-storyboard-column="thumbnail" class="storyboard-col-thumbnail">缩略图</th>
+                <th scope="col" data-storyboard-column="description" class="storyboard-col-description">画面内容</th>
+                <th scope="col" data-storyboard-column="characters" class="storyboard-col-characters">人物</th>
+                <th scope="col" data-storyboard-column="scene" class="storyboard-col-scene">场景</th>
+                <th scope="col" data-storyboard-column="shot_size" class="storyboard-col-shot_size">景别</th>
+                <th scope="col" data-storyboard-column="camera_move" class="storyboard-col-camera_move">运镜</th>
+                <th scope="col" data-storyboard-column="planned_duration" class="storyboard-col-planned_duration">时长(s)</th>
+                <th scope="col" data-storyboard-column="narration" class="storyboard-col-narration">旁白</th>
+                <th scope="col" data-storyboard-column="audio_bgm" class="storyboard-col-audio_bgm">音效BGM</th>
+                <th scope="col" data-storyboard-column="notes" class="storyboard-col-notes">备注</th>
+                <th scope="col" data-storyboard-column="actions" class="storyboard-col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="storyboard-body"></tbody>
+          </table>
+          <p id="storyboard-empty" class="hint">无镜头。</p>
+        </div>
+      </section>
+
+      <section id="image-workspace" class="panel workspace-panel image-workspace" data-workspace-panel="image" aria-label="生图工作区" hidden>
+        <div id="image-legacy" class="image-legacy" hidden>
+        <div class="section-line">
+          <h2>生图 · 草稿参考编排</h2>
+          <span id="image-state" class="count">未选择</span>
+        </div>
+        <div class="workspace-brief">
+          <p id="image-shot-label" class="workspace-shot-line">未选择镜头。</p>
+          <p id="image-shot-description" class="workspace-description">选择镜头后显示分镜描述。</p>
+        </div>
+        <div id="image-actual-note" class="workspace-actual" hidden>
+          <div class="section-line tight">
+            <h3>历史实际参考 · 只读</h3>
+            <span id="image-actual-state" class="count">已附加版本</span>
+          </div>
+          <ol id="image-actual-refs" class="actual-refs"></ol>
+          <button id="image-fork-btn" class="solid" type="button">新建草稿</button>
+        </div>
+        <div class="image-draft-grid">
+          <section class="panel draft-panel">
+            <div class="section-line">
+              <h2>草稿 · 输入</h2>
+              <div class="line-actions">
+                <button id="copy-editor-draft" class="quiet" type="button" disabled>复制草稿</button>
+                <button id="save-draft" class="solid" type="button">保存草稿</button>
+              </div>
+            </div>
+            <p id="draft-empty" class="empty-copy">非草稿。</p>
+            <div id="draft-fields" hidden>
+              <label class="field">
+                <span>提示词</span>
+                <textarea id="draft-prompt" rows="4" spellcheck="false" placeholder="描述镜头运动、表演、光线与衔接意图。"></textarea>
+              </label>
+              <div class="field-row">
+                <label class="field compact">
+                  <span>模型</span>
+                  <input id="draft-model" type="text" spellcheck="false">
+                </label>
+                <label class="field compact">
+                  <span>时长 / 秒</span>
+                  <input id="draft-duration" type="number" min="0" step="0.1">
+                </label>
+                <label class="field compact">
+                  <span>批次</span>
+                  <input id="draft-batch" type="text" spellcheck="false">
+                </label>
+              </div>
+              <div class="section-line tight">
+                <h3>参考图 · 有序</h3>
+                <span id="draft-ref-count" class="count">0</span>
+              </div>
+              <ol id="draft-refs" class="draft-refs"></ol>
+              <p id="draft-ref-empty" class="hint">无参考图。</p>
+              <div class="attach-line">
+                <button id="open-asset-dialog" class="solid" type="button">选择视频…</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel prompt-panel">
+            <div class="section-line">
+              <h2>提示词 · 编辑</h2>
+              <span id="prompt-state" class="count">未选择</span>
+            </div>
+            <textarea id="prompt-editor" rows="6" spellcheck="false" placeholder="选择可编辑草稿后在此修改。"></textarea>
+            <p id="selected-asset" class="hint">未选择素材。</p>
+            <div class="prompt-actions">
+              <button id="add-ref" class="quiet" type="button">加入参考</button>
+              <button id="save-prompt" class="solid" type="button">保存</button>
+            </div>
+          </section>
+        </div>
+        <div class="workspace-next">
+          <div class="line-actions">
+            <button id="open-image-archive" class="quiet" type="button">归档…</button>
+            <button class="solid" type="button" data-workspace-target="video">去生视频</button>
+          </div>
+        </div>
+        </div>
+        <div id="image-split" class="image-split">
+          <div class="image-tabs" role="tablist" aria-label="生图素材模式">
+            <button id="image-tab-public" class="image-tab" type="button" role="tab" aria-selected="true" aria-controls="image-panel-public" data-image-tab="public">公共资产</button>
+            <button id="image-tab-shot" class="image-tab" type="button" role="tab" aria-selected="false" aria-controls="image-panel-shot" data-image-tab="shot">镜头生图</button>
+          </div>
+          <div id="image-panel-public" class="image-tab-panel" role="tabpanel" aria-labelledby="image-tab-public" data-image-panel="public" data-mode="public" data-view="gallery">
+            <div class="image-split-grid">
+              <aside id="image-public-sidebar" class="image-column image-public-sidebar" aria-label="公共资产类别">
+                <div id="image-public-controls" class="image-mode-block" data-image-mode-block="public">
+                  <div class="section-line tight">
+                    <h3>公共资产</h3>
+                    <span id="image-public-status" class="count">未载入</span>
+                  </div>
+                  <div id="image-asset-filter" class="image-asset-filter" role="group" aria-label="公共资产类别">
+                    <button type="button" class="quiet" data-image-category="character" aria-pressed="true">人物 <span class="count" data-image-category-count="character">0</span></button>
+                    <button type="button" class="quiet" data-image-category="scene" aria-pressed="false">场景 <span class="count" data-image-category-count="scene">0</span></button>
+                    <button type="button" class="quiet" data-image-category="prop" aria-pressed="false">道具 <span class="count" data-image-category-count="prop">0</span></button>
+                  </div>
+                  <form id="image-asset-form" class="image-asset-form" hidden>
+                    <select id="image-asset-category" aria-label="新素材类别">
+                      <option value="character">人物</option>
+                      <option value="scene">场景</option>
+                      <option value="prop">道具</option>
+                    </select>
+                    <input id="image-asset-name" type="text" maxlength="80" autocomplete="off" placeholder="素材名称" aria-label="素材名称">
+                    <div id="image-asset-fields" class="image-asset-fields"></div>
+                    <div class="image-asset-form-actions">
+                      <button class="quiet" type="submit">保存</button>
+                      <button id="image-asset-cancel" class="quiet" type="button">取消</button>
+                    </div>
+                  </form>
+                </div>
+                <div id="image-shot-sidebar" class="image-mode-block" data-image-mode-block="shot">
+                  <div class="section-line tight">
+                    <h3>镜头</h3>
+                    <div class="line-actions">
+                      <span id="image-shot-status" class="count">未载入</span>
+                      <button id="image-shot-add" class="quiet image-shot-add" type="button" title="加镜（在当前分镜后新建）">+ 新建</button>
+                    </div>
+                  </div>
+                  <p id="image-shot-episode" class="hint">未载入分集。</p>
+                  <p id="image-shot-empty" class="hint" hidden>当前分集无镜头。</p>
+                  <ul id="image-shot-list" class="image-shot-list"></ul>
+                </div>
+              </aside>
+              <section id="image-public-gallery" class="image-mode-block image-public-gallery" data-image-mode-block="public" aria-label="公共资产库">
+                <div class="image-owner-head">
+                  <div>
+                    <h3>资产库</h3>
+                    <p id="image-gallery-status" class="hint" hidden></p>
+                  </div>
+                  <span id="image-gallery-count" class="count">0</span>
+                </div>
+                <p id="image-gallery-empty" class="hint" hidden>暂无公共资产。</p>
+                <div id="image-gallery-grid" class="image-gallery-grid"></div>
+              </section>
+              <section id="image-stage" class="image-column image-stage" aria-label="公共资产图片">
+                <div id="image-public-stage" class="image-mode-block image-intro-block" data-image-mode-block="public" hidden>
+                  <div class="image-detail-toolbar">
+                    <button id="image-detail-back" class="quiet" type="button">← 返回资产库</button>
+                    <span id="image-owner-state" class="count image-mode-badge">未选择</span>
+                  </div>
+                  <div class="image-owner-head">
+                    <div>
+                      <h3 id="image-owner-name">未选择素材</h3>
+                      <p id="image-owner-status" class="hint">从资产库选择素材。</p>
+                    </div>
+                  </div>
+                  <div id="image-owner-fields" class="image-owner-fields" hidden></div>
+                  <label id="image-owner-description-field" class="field compact" hidden>
+                    <span>旧版描述</span>
+                    <textarea id="image-owner-description" rows="2" maxlength="10000" spellcheck="false" placeholder="编辑旧版描述；自动保存。"></textarea>
+                  </label>
+                </div>
+                <div id="image-shot-stage" class="image-mode-block image-intro-block image-shot-detail" data-image-mode-block="shot" data-shot-context="collapsed">
+                  <div class="image-owner-head image-shot-detail-head">
+                    <div>
+                      <h3 id="image-shot-title">本镜分镜详情 未选择镜头</h3>
+                      <p id="image-shot-subtitle" class="hint">从左侧选择镜头。</p>
+                    </div>
+                    <div class="image-shot-detail-state">
+                      <span id="image-shot-state" class="count image-mode-badge">未选择</span>
+                      <span id="image-shot-autosave" class="count image-shot-autosave" data-state="idle" aria-live="polite" hidden>自动保存</span>
+                      <button id="image-shot-edit-toggle" class="quiet image-shot-edit-toggle" type="button" aria-expanded="false" aria-controls="image-shot-editor" disabled>编辑</button>
+                      <button id="image-shot-context-toggle" class="quiet image-shot-context-toggle" type="button" aria-expanded="false" aria-controls="image-shot-context">展开</button>
+                    </div>
+                  </div>
+                  <dl id="image-shot-context" class="image-shot-context image-shot-detail-card">
+                    <div class="image-shot-context-row image-shot-context-description" data-context-group="core">
+                      <dt>画面内容</dt>
+                      <dd id="image-shot-context-description">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="core">
+                      <dt>景别</dt>
+                      <dd id="image-shot-context-size">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="core">
+                      <dt>运镜</dt>
+                      <dd id="image-shot-context-move">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="core">
+                      <dt>时长</dt>
+                      <dd id="image-shot-context-duration">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="core">
+                      <dt>人物</dt>
+                      <dd id="image-shot-context-characters">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="core">
+                      <dt>场景</dt>
+                      <dd id="image-shot-context-scene">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="secondary">
+                      <dt>旁白</dt>
+                      <dd id="image-shot-context-narration">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="secondary">
+                      <dt>音效BGM</dt>
+                      <dd id="image-shot-context-audio">—</dd>
+                    </div>
+                    <div class="image-shot-context-row" data-context-group="secondary">
+                      <dt>备注</dt>
+                      <dd id="image-shot-context-notes">—</dd>
+                    </div>
+                  </dl>
+                  <section id="image-shot-editor" class="image-shot-editor" aria-label="编辑分镜字段" hidden>
+                    <div class="image-shot-editor-head">
+                      <span class="image-shot-editor-title">编辑分镜</span>
+                      <span class="hint">修改后自动保存</span>
+                      <button id="image-shot-edit-done" class="quiet" type="button">完成</button>
+                    </div>
+                    <div class="image-shot-editor-grid">
+                      <label class="field compact image-shot-editor-wide">
+                        <span>画面内容</span>
+                        <textarea id="image-shot-edit-description" rows="2" maxlength="10000" spellcheck="false" data-storyboard-edit-field="description"></textarea>
+                      </label>
+                      <label class="field compact">
+                        <span>景别</span>
+                        <select id="image-shot-edit-size" data-storyboard-edit-field="shot_size"></select>
+                      </label>
+                      <label class="field compact">
+                        <span>运镜</span>
+                        <select id="image-shot-edit-move" data-storyboard-edit-field="camera_move"></select>
+                      </label>
+                      <label class="field compact">
+                        <span>时长（秒）</span>
+                        <input id="image-shot-edit-duration" type="number" min="1" max="3600" step="1" inputmode="numeric" data-storyboard-edit-field="planned_duration">
+                      </label>
+                      <label class="field compact image-shot-editor-wide">
+                        <span>人物</span>
+                        <textarea id="image-shot-edit-characters" rows="1" maxlength="10000" spellcheck="false" data-storyboard-edit-field="characters"></textarea>
+                      </label>
+                      <label class="field compact image-shot-editor-wide">
+                        <span>场景</span>
+                        <textarea id="image-shot-edit-scene" rows="1" maxlength="10000" spellcheck="false" data-storyboard-edit-field="scene"></textarea>
+                      </label>
+                      <label class="field compact image-shot-editor-wide">
+                        <span>旁白</span>
+                        <textarea id="image-shot-edit-narration" rows="1" maxlength="10000" spellcheck="false" data-storyboard-edit-field="narration"></textarea>
+                      </label>
+                      <label class="field compact image-shot-editor-wide">
+                        <span>音效BGM</span>
+                        <textarea id="image-shot-edit-audio" rows="1" maxlength="10000" spellcheck="false" data-storyboard-edit-field="audio_bgm"></textarea>
+                      </label>
+                      <label class="field compact image-shot-editor-wide">
+                        <span>备注</span>
+                        <textarea id="image-shot-edit-notes" rows="1" maxlength="10000" spellcheck="false" data-storyboard-edit-field="notes"></textarea>
+                      </label>
+                    </div>
+                  </section>
+                  <div id="image-shot-public-obsolete" hidden>
+                  <div class="section-line tight">
+                    <h3>匹配公共素材</h3>
+                    <span id="image-shot-public-count" class="count">0</span>
+                  </div>
+                  <ul id="image-shot-public-assets" class="image-shot-public-assets"></ul>
+                  <p id="image-shot-public-empty" class="hint">暂无匹配公共素材。</p>
+                  </div>
+                </div>
+                <div id="image-generation-section" class="image-generation-block image-generation-section">
+                  <div id="image-shot-pool" class="image-shot-pool">
+                    <div class="section-line tight">
+                      <h3>引用公共资产</h3>
+                      <span id="image-shot-pool-count" class="count">0</span>
+                    </div>
+                    <div id="image-shot-pool-filter" class="image-shot-pool-filter" role="group" aria-label="素材池筛选">
+                      <button type="button" data-image-pool-category="all" aria-pressed="true">全部</button>
+                      <button type="button" data-image-pool-category="character" aria-pressed="false">人物</button>
+                      <button type="button" data-image-pool-category="scene" aria-pressed="false">场景</button>
+                      <button type="button" data-image-pool-category="prop" aria-pressed="false">道具</button>
+                    </div>
+                    <ul id="image-shot-pool-items" class="image-shot-pool-items"></ul>
+                    <p id="image-shot-pool-empty" class="hint">暂无公共素材。</p>
+                  </div>
+                  <label class="field compact image-generation-prompt-field">
+                    <span class="image-generation-prompt-label">
+                      <span class="image-prompt-label-public">资产提示词</span>
+                      <span class="image-prompt-label-shot">本镜生图提示词</span>
+                    </span>
+                    <textarea id="image-generation-prompt" rows="2" maxlength="10000" spellcheck="false" placeholder="输入生图提示词…"></textarea>
+                  </label>
+                  <button id="image-task-pending" class="quiet image-task-pending" type="button" hidden aria-expanded="false">待出图 <span id="image-task-pending-count" class="count">0</span> · 展开</button>
+                  <div id="image-task-block" class="image-task-strip" hidden>
+                    <div class="image-task-strip-head">
+                      <div class="section-line tight">
+                        <h3>待处理任务</h3>
+                        <span id="image-task-count" class="count">0</span>
+                      </div>
+                      <button id="image-task-close" class="quiet image-task-close" type="button">收起</button>
+                    </div>
+                    <ul id="image-task-list" class="image-task-list"></ul>
+                    <p id="image-task-empty" class="hint" hidden>暂无待处理任务。</p>
+                  </div>
+                  <section id="image-output-gallery" class="image-output-gallery" aria-label="生成图片">
+                    <div class="section-line tight">
+                      <h3 id="image-output-title">
+                        <span class="image-output-title-public">本资产出图</span>
+                        <span class="image-output-title-shot">本镜出图</span>
+                      </h3>
+                      <span id="image-candidate-count" class="count">0</span>
+                    </div>
+                    <p id="image-stage-status" class="hint" aria-live="polite"></p>
+                    <div id="image-shot-refs" hidden>
+                      <div class="section-line tight">
+                        <h3>参考顺序</h3>
+                        <span id="image-shot-ref-count" class="count">0</span>
+                      </div>
+                      <ol id="image-shot-ref-list" class="image-shot-ref-list"></ol>
+                    </div>
+                    <div id="image-candidate-grid" class="image-candidate-grid"></div>
+                    <p id="image-candidate-empty" class="hint" hidden>暂无图片。</p>
+                  </section>
+                  <div id="image-prompt-row" class="image-detail-actions image-prompt-row">
+                    <button id="image-details-generate" class="solid" type="button">生成图片</button>
+                    <input id="image-upload-files" class="image-upload-files" type="file" accept="image/*" multiple hidden>
+                    <label id="image-upload-pick" class="quiet image-upload-pick" for="image-upload-files">+ 导入</label>
+                    <p id="image-upload-status" class="hint" aria-live="polite"></p>
+                  </div>
+                </div>
+              </section>
+              <aside id="image-details" class="image-column image-details" aria-label="选中图片详情">
+                <div class="section-line tight">
+                  <h3>图片详情</h3>
+                  <span id="image-details-state" class="count image-mode-badge">未选择</span>
+                </div>
+                <p id="image-details-empty" class="hint">在中间候选网格中选择图片。</p>
+                <div id="image-details-fields" class="image-details-fields" hidden>
+                  <button id="image-details-preview" class="image-details-thumb" type="button" aria-label="放大预览图片">
+                    <img id="image-details-thumb" alt="">
+                  </button>
+                  <div class="line-actions image-details-actions">
+                    <button id="image-details-zoom" class="quiet" type="button">放大预览</button>
+                    <button id="image-details-select" class="solid" type="button">设为定稿</button>
+                  </div>
+                  <div class="image-details-meta">
+                    <p id="image-details-path" class="image-details-path"></p>
+                    <span id="image-details-save-state" class="count" data-state="saved">已保存</span>
+                  </div>
+                  <div class="field compact image-details-field image-details-prompt-field">
+                    <div class="image-details-field-head">
+                      <label for="image-details-prompt">原提示词</label>
+                      <button id="image-details-copy-prompt" class="quiet" type="button" aria-label="复制原提示词">复制</button>
+                    </div>
+                    <textarea id="image-details-prompt" rows="3" maxlength="10000" spellcheck="false" placeholder="图片提示词…"></textarea>
+                  </div>
+                  <div class="field compact image-details-field image-details-revision-field">
+                    <div class="image-details-field-head">
+                      <label for="image-details-revision">修改意见</label>
+                      <button id="image-details-next-version" class="quiet" type="button">按意见生下一版</button>
+                    </div>
+                    <textarea id="image-details-revision" rows="3" maxlength="10000" spellcheck="false" placeholder="下一轮修改意见…"></textarea>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+          <div id="image-panel-shot" class="image-tab-panel" role="tabpanel" aria-labelledby="image-tab-shot" data-image-panel="shot" hidden>
+          </div>
+        </div>
+        <dialog id="image-lightbox" class="dialog image-lightbox" role="dialog" aria-label="图片预览">
+          <div class="dialog-card">
+            <div class="dialog-head">
+              <h2>图片预览</h2>
+              <button id="image-lightbox-close" class="quiet" type="button">关闭</button>
+            </div>
+            <p id="image-lightbox-path" class="image-details-path"></p>
+            <div class="image-lightbox-frame">
+              <img id="image-lightbox-image" alt="">
+            </div>
+          </div>
+        </dialog>
+        <dialog id="image-shot-delete-dialog" class="dialog" role="dialog" aria-labelledby="image-shot-delete-title">
+          <div class="dialog-card">
+            <div class="dialog-head">
+              <h2 id="image-shot-delete-title">删除镜头</h2>
+            </div>
+            <p id="image-shot-delete-summary" class="dialog-note"></p>
+            <div class="line-actions">
+              <button id="image-shot-delete-cancel" class="quiet" type="button">取消</button>
+              <button id="image-shot-delete-confirm" class="danger" type="button">确认删除</button>
+            </div>
+          </div>
+        </dialog>
+      </section>
+
+      <section id="video-workspace" class="panel stage-panel" data-workspace-panel="video" aria-label="生视频与审片" hidden>
+        <div class="stage-head">
+          <div class="stage-title-block">
+            <p id="video-workspace-title" class="workspace-kicker">生视频</p>
+            <h2 id="active-shot-title">从左侧选择镜头</h2>
+          </div>
+          <span id="take-badge" class="take-badge" data-status="empty">等待载入</span>
+          <p id="active-shot-kicker" class="sr-only">未选择镜头</p>
+        </div>
+
+        <div id="video-description-slot" class="description-slot">
+          <div class="stage-description">
+            <label class="stage-description-field" for="shot-description">
+              <span>分镜描述</span>
+              <textarea id="shot-description" rows="2" maxlength="10000" spellcheck="false" placeholder="选择镜头后编辑分镜描述；与提示词分开保存。" disabled></textarea>
+            </label>
+            <button id="save-shot-description" class="quiet" type="button" disabled>保存</button>
+          </div>
+        </div>
+
+        <div class="stage-frame">
+          <video id="take-video" controls playsinline preload="metadata" hidden></video>
+          <div id="player-empty" class="player-empty">
+            <p>画面未就绪</p>
+            <small>选择镜头与版本。</small>
+          </div>
+          <span id="preview-label" class="preview-label">预览</span>
+        </div>
+
+        <p id="active-shot-meta" class="stage-meta sr-only">等待本地会话。</p>
+
+        <div class="stage-actions">
+          <button id="fork-btn" class="solid" type="button">迭代</button>
+          <button id="select-take" class="quiet" type="button">选用</button>
+          <button id="video-attach" class="quiet" type="button" disabled>附加视频…</button>
+          <button id="open-video-archive" class="quiet" type="button">归档…</button>
+          <button id="review-keep" class="review" type="button">保留</button>
+          <button id="review-redo" class="review" type="button">重做</button>
+          <button id="preview-btn" class="quiet" type="button">重载</button>
+          <button id="compare-toggle" class="quiet" type="button">对比</button>
+          <button id="open-seam" class="quiet" type="button">接缝</button>
+          <button id="open-details" class="quiet" type="button">详情</button>
+          <button id="delete-shot" class="quiet danger" type="button" disabled>删除</button>
+        </div>
+
+        <div class="version-block">
+          <div class="section-line tight">
+            <h3>版本</h3>
+            <div class="line-actions">
+              <span id="version-hint" class="hint inline">点选仅预览；选用后才改变编辑选择。</span>
+              <button id="version-prev" class="quiet page-btn" type="button" aria-label="上一页版本" disabled>‹</button>
+              <span id="version-page" class="count">1 / 1</span>
+              <button id="version-next" class="quiet page-btn" type="button" aria-label="下一页版本" disabled>›</button>
+            </div>
+          </div>
+          <div id="version-strip" class="version-strip"></div>
+          <p id="version-empty" class="hint">无版本。</p>
+        </div>
+      </section>
+
+      <section id="delivery-workspace" class="panel workspace-panel delivery-workspace" data-workspace-panel="delivery" aria-label="交付工作区" hidden>
+        <div class="section-line">
+          <h2>交付 · 快照与缺口</h2>
+          <span id="delivery-state" class="count">—</span>
+        </div>
+        <div id="delivery-summary" class="delivery-summary"></div>
+        <div id="delivery-list" class="delivery-list"></div>
+        <label class="field compact">
+          <span>交付备注</span>
+          <input id="delivery-note" type="text" maxlength="200" placeholder="可选，例如：第 2 版节奏确认">
+        </label>
+        <button id="snapshot-delivery" class="solid full" type="button">拍快照</button>
+        <div class="line-actions export-actions">
+          <button id="export-davinci" class="solid" type="button">导出交付包</button>
+        </div>
+        <div id="davinci-export-report" class="davinci-report" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <aside class="column column-right" aria-label="当前版本参考">
+      <section class="panel refs-panel">
+        <div class="section-line">
+          <h2>本版用图</h2>
+          <span id="ref-count" class="count">0</span>
+        </div>
+
+        <ol id="reference-list" class="reference-list"></ol>
+        <p id="ref-empty" class="hint">无参考图。</p>
+        <nav id="ref-pager" class="pager" aria-label="参考图分页" hidden>
+          <button id="ref-prev" class="quiet" type="button">上一页</button>
+          <span id="ref-page" class="count">1 / 1</span>
+          <button id="ref-next" class="quiet" type="button">下一页</button>
+        </nav>
+      </section>
+
+      <section class="panel prompt-panel compact-prompt">
+        <div class="section-line">
+          <h2>提示词</h2>
+          <span id="draft-state" class="count">未选择</span>
+        </div>
+        <p id="prompt-preview" class="prompt-preview">选择版本。</p>
+        <div class="draft-actions">
+          <button id="copy-shot-draft" class="quiet" type="button" disabled>复制草稿</button>
+          <button id="open-draft" class="quiet" type="button" disabled>编辑草稿</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="workspace-bar">
+    <span id="workspace-shot" class="workspace-shot">当前镜头 · 未选择</span>
+    <nav id="workspace-nav" class="workspace-nav" aria-label="工作台页面">
+      <button type="button" data-workspace-target="script" aria-current="page">分镜</button>
+      <button type="button" data-workspace-target="image">生图</button>
+      <button type="button" data-workspace-target="video">生视频</button>
+      <button type="button" data-workspace-target="delivery">交付</button>
+    </nav>
+  </footer>
+
+  <section id="storyboard-print-view" class="storyboard-print-view" aria-label="分镜 PDF 预览" hidden>
+    <div class="print-preview-toolbar">
+      <div>
+        <h2>分镜 PDF 预览</h2>
+        <p id="storyboard-print-meta" class="print-preview-meta">当前分集</p>
+      </div>
+      <div class="line-actions">
+        <button id="print-storyboard-run" class="solid" type="button">导出 PDF</button>
+        <button id="close-storyboard-print" class="quiet" type="button">关闭</button>
+      </div>
+    </div>
+    <div id="storyboard-print-scroll" class="storyboard-print-scroll">
+      <table id="storyboard-print-table" class="storyboard-print-table">
+        <thead>
+          <tr>
+            <th scope="col">编号</th>
+            <th scope="col">缩略图</th>
+            <th scope="col">描述</th>
+            <th scope="col">角色</th>
+            <th scope="col">场景</th>
+            <th scope="col">景别</th>
+            <th scope="col">运镜</th>
+            <th scope="col">时长</th>
+            <th scope="col">旁白</th>
+            <th scope="col">音乐</th>
+            <th scope="col">备注</th>
+          </tr>
+        </thead>
+        <tbody id="storyboard-print-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <dialog id="shortcuts-dialog" class="dialog shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2 id="shortcuts-title">快捷键</h2>
+        <button id="close-shortcuts" class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <dl id="shortcuts-list" class="shortcut-list">
+        <div><dt>Alt+S</dt><dd>在下方插入镜头并聚焦描述</dd></div>
+        <div><dt>Alt+Shift+S</dt><dd>在上方插入镜头并聚焦描述</dd></div>
+        <div><dt>Alt+D</dt><dd>复制当前镜头</dd></div>
+        <div><dt>Alt+Backspace / Alt+Delete</dt><dd>删除空镜头</dd></div>
+        <div><dt>Alt+↑ / Alt+↓</dt><dd>上移 / 下移镜头</dd></div>
+        <div><dt>Alt+B</dt><dd>展开或收起分集剧本</dd></div>
+        <div><dt>?</dt><dd>显示或关闭本快捷键说明</dd></div>
+      </dl>
+    </div>
+  </dialog>
+
+  <dialog id="project-dialog" class="dialog">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2>项目</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <section class="panel project-panel">
+        <div class="section-line">
+          <h2>项目库</h2>
+          <span id="project-create-state" class="count">读取中</span>
+        </div>
+        <form id="project-create-form" class="mini-form" hidden>
+          <label class="field compact">
+            <span>新项目名称</span>
+            <input id="project-create-name" type="text" maxlength="255" autocomplete="off" required>
+          </label>
+          <button class="solid full" type="submit">在项目库新建</button>
+        </form>
+        <p id="project-create-hint" class="hint">未启用新建；用 CLI 打开项目。</p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="assets-dialog" class="dialog wide">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2>素材</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <div class="tabs" role="tablist" aria-label="素材与收件箱">
+        <button class="tab" type="button" role="tab" data-tab-target="assets-tab-panel" aria-selected="true">素材库</button>
+        <button class="tab" type="button" role="tab" data-tab-target="inbox-tab-panel" aria-selected="false">收件箱 · 共享</button>
+      </div>
+      <section id="assets-tab-panel" class="panel assets-panel" role="tabpanel">
+        <div class="section-line">
+          <h2>素材库</h2>
+          <button id="refresh-assets" class="quiet" type="button">刷新</button>
+        </div>
+        <div id="asset-list" class="asset-list"></div>
+        <p id="asset-empty" class="hint">无素材。</p>
+        <form id="asset-register-form" class="mini-form">
+          <label class="field compact">
+            <span>项目内相对路径</span>
+            <input id="asset-register-path" type="text" maxlength="1024" autocomplete="off" placeholder="03_待归类/素材.png" required>
+          </label>
+          <button class="quiet" type="submit">登记素材</button>
+        </form>
+      </section>
+      <section id="inbox-tab-panel" class="panel inbox-panel" role="tabpanel" hidden>
+        <div class="section-line">
+          <h2>收件箱</h2>
+          <div class="line-actions">
+            <span id="inbox-count" class="count">0</span>
+            <button id="refresh-inbox" class="quiet" type="button">刷新</button>
+          </div>
+        </div>
+        <ul id="inbox-list" class="inbox-list"></ul>
+        <p id="inbox-empty" class="hint">空。</p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="archive-dialog" class="dialog wide archive-dialog" aria-labelledby="archive-title">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2 id="archive-title">归档素材</h2>
+        <button id="archive-close" class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <p id="archive-context" class="workspace-shot-line">未选择镜头。</p>
+      <div id="archive-dropzone" class="archive-dropzone" role="button" tabindex="0" aria-label="选择或拖入归档文件">
+        <input id="archive-files" type="file" multiple accept="image/*,video/*">
+        <p>拖入图片或视频，或点击选择。</p>
+      </div>
+      <div id="archive-source-tags" class="archive-source-tags" aria-label="快速来源标签">
+        <button class="quiet" type="button" data-archive-source="MJ">MJ</button>
+        <button class="quiet" type="button" data-archive-source="即梦">即梦</button>
+        <button class="quiet" type="button" data-archive-source="可灵">可灵</button>
+        <button class="quiet" type="button" data-archive-source="Runway">Runway</button>
+        <button class="quiet" type="button" data-archive-source="ComfyUI">ComfyUI</button>
+      </div>
+      <label class="field compact">
+        <span>来源工具（可选）</span>
+        <input id="archive-source" type="text" maxlength="80" autocomplete="off" placeholder="选择标签或填写">
+      </label>
+      <p id="archive-warning" class="archive-warning" role="alert" hidden></p>
+      <p id="archive-status" class="hint" aria-live="polite">选择文件后上传。</p>
+      <div class="section-line tight">
+        <h3>本镜头归档</h3>
+        <div class="line-actions">
+          <span id="archive-count" class="count">0</span>
+          <button id="refresh-archive" class="quiet" type="button">刷新</button>
+        </div>
+      </div>
+      <div id="archive-list" class="archive-list"></div>
+      <p id="archive-empty" class="hint">无归档。</p>
+      <div class="section-line tight">
+        <h3>收件箱 · 只移动匹配类型</h3>
+        <span id="archive-inbox-count" class="count">0</span>
+      </div>
+      <div id="archive-inbox-list" class="archive-inbox-list"></div>
+      <p id="archive-inbox-empty" class="hint">空。</p>
+    </div>
+  </dialog>
+
+  <dialog id="new-episode-dialog" class="dialog" aria-labelledby="new-episode-title">
+    <form id="new-episode-form" class="dialog-card">
+      <div class="dialog-head">
+        <h2 id="new-episode-title">新建分集</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <label class="field compact">
+        <span>分集 ID</span>
+        <input id="new-episode-id" type="text" maxlength="6" autocomplete="off" required placeholder="EP02" aria-describedby="new-episode-hint new-episode-error">
+      </label>
+      <p id="new-episode-hint" class="hint">EP + 2–4 位数字。</p>
+      <p id="new-episode-error" class="import-error" role="alert" hidden></p>
+      <button id="new-episode-submit" class="solid full" type="submit">创建分集</button>
+    </form>
+  </dialog>
+
+  <dialog id="storyboard-import-dialog" class="dialog wide" aria-labelledby="storyboard-import-title">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2 id="storyboard-import-title">导入分镜文本</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <label class="field">
+        <span>分镜文本</span>
+        <textarea id="storyboard-import-text" rows="10" maxlength="200000" spellcheck="false" placeholder="EP01|101|雨夜开场|中景|推|3&#10;EP01|102|推门而入|近景|固定|4"></textarea>
+      </label>
+      <label class="field compact">
+        <span>或选择文件（xlsx/csv/tsv/txt/md，≤700 KiB）</span>
+        <input id="storyboard-import-file" class="episode-script-file" type="file" accept=".xlsx,.csv,.tsv,.txt,.md">
+      </label>
+      <p id="storyboard-import-episode" class="hint">分集载入中…</p>
+      <div class="line-actions import-actions">
+        <button id="storyboard-import-preview" class="quiet" type="button">预览</button>
+        <button id="storyboard-import-confirm" class="solid" type="button" disabled>确认导入</button>
+      </div>
+      <div id="storyboard-import-report" class="import-report" aria-live="polite"></div>
+    </div>
+  </dialog>
+
+  <dialog id="details-dialog" class="dialog">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2>详情</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <section class="panel context-panel">
+        <div class="section-line">
+          <h2>上下文</h2>
+          <span id="context-token" class="count">本地</span>
+        </div>
+        <dl id="context-list" class="context-list"></dl>
+      </section>
+      <section class="panel request-panel">
+        <div class="section-line">
+          <h2>镜头需求文本</h2>
+          <div class="line-actions">
+            <button id="generate-text" class="quiet" type="button">生成本地文本</button>
+            <button id="copy-text" class="quiet" type="button">复制</button>
+          </div>
+        </div>
+        <textarea id="request-text" rows="7" readonly placeholder="选择镜头后，可生成用于沟通或外部工具的镜头需求文本。"></textarea>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="seam-dialog" class="dialog wide">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2>接缝检查</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <section class="panel seam-panel">
+        <div class="section-line">
+          <h2>相邻镜头</h2>
+          <span id="seam-status" class="seam-status" data-state="idle">未载入</span>
+        </div>
+        <div class="seam-controls">
+          <label class="inline-field">相邻方向
+            <select id="seam-direction">
+              <option value="next">当前镜头 → 下一镜</option>
+              <option value="prev">上一镜 → 当前镜头</option>
+            </select>
+          </label>
+          <button id="seam-load" class="quiet" type="button">载入接缝帧</button>
+        </div>
+        <p id="seam-hint" class="hint">选择镜头后载入。</p>
+        <div id="seam-body" class="seam-body" hidden>
+          <div class="seam-pair">
+            <figure class="seam-frame">
+              <img id="seam-left-image" alt="">
+              <figcaption id="seam-left-label">左侧边界</figcaption>
+            </figure>
+            <figure class="seam-frame">
+              <img id="seam-right-image" alt="">
+              <figcaption id="seam-right-label">右侧边界</figcaption>
+            </figure>
+          </div>
+          <div class="seam-meta">
+            <span id="seam-order" class="count"></span>
+            <span id="seam-binding" class="count"></span>
+          </div>
+          <label class="check-line seam-check">
+            <input id="seam-confirm" type="checkbox">
+            <span>我确认绑定当前两版接缝；任一侧改动后需复查。</span>
+          </label>
+          <button id="seam-bind" class="solid" type="button" disabled>记录绑定</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="compare-dialog" class="dialog wide">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2>并排对比</h2>
+        <button class="quiet" type="button" data-close>关闭</button>
+      </div>
+      <div id="compare-panel" class="compare-panel" hidden>
+        <div class="section-line">
+          <h3>并排对比</h3>
+          <div class="line-actions">
+            <label class="inline-field">右栏版本
+              <select id="compare-select"></select>
+            </label>
+            <button id="compare-close" class="quiet" type="button">关闭</button>
+          </div>
+        </div>
+        <div class="compare-grid">
+          <figure>
+            <figcaption id="compare-a-label">当前预览</figcaption>
+            <video id="compare-a" controls muted playsinline preload="metadata"></video>
+            <p id="compare-a-empty" class="hint">无视频。</p>
+          </figure>
+          <figure>
+            <figcaption id="compare-b-label">对比版本</figcaption>
+            <video id="compare-b" controls muted playsinline preload="metadata"></video>
+            <p id="compare-b-empty" class="hint">无视频。</p>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="reference-preview-dialog" class="dialog reference-preview-dialog" aria-labelledby="reference-preview-title">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2 id="reference-preview-title">参考图预览</h2>
+        <div class="line-actions">
+          <button id="reference-preview-zoom" class="quiet" type="button" aria-pressed="false">原始尺寸</button>
+          <button class="quiet" type="button" data-close>关闭</button>
+        </div>
+      </div>
+      <div class="reference-preview-meta">
+        <span id="reference-preview-role" class="reference-preview-role"></span>
+        <span id="reference-preview-path" class="reference-preview-path"></span>
+      </div>
+      <div id="reference-preview-viewport" class="reference-preview-viewport" tabindex="0" role="region" aria-label="参考图查看区域">
+        <img id="reference-preview-image" alt="">
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="asset-dialog" class="dialog">
+    <form method="dialog" class="dialog-card">
+      <div class="section-line">
+        <h2>附加本地视频</h2>
+        <button class="quiet" type="button" id="cancel-attach">取消</button>
+      </div>
+      <div id="video-asset-list" class="video-asset-list"></div>
+      <p id="asset-dialog-note" class="dialog-note">请选择一个视频。</p>
+      <label class="check-line">
+        <input id="confirm-references" type="checkbox">
+        <span>我已核对当前草稿的参考图与提示词，确认附加并锁定此版本。</span>
+      </label>
+      <button id="confirm-attach" class="solid full" type="button" disabled>确认附加</button>
+    </form>
+  </dialog>
+
+  <script src="/image-workspace.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
