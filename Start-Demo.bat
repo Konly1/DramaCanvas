@@ -1,5 +1,6 @@
 @echo off
 setlocal DisableDelayedExpansion
+set "DC_MESSAGES=%~dp0launcher-messages.zh-CN.json"
 cd /d "%~dp0"
 if errorlevel 1 goto :startup_failed
 ver >nul
@@ -47,19 +48,29 @@ exit /b 0
 
 :no_python
 echo.
-echo [ERROR] Python 3.10 or newer was not found.
-echo Install Python 3.10+ from python.org and run this file again.
-echo During setup, select "Add Python to PATH".
+call :display_message not_found
 goto :startup_failed
 
 :launch_failed
 echo.
-echo [ERROR] Drama Canvas exited with an error. Review the messages above.
-pause
+call :display_message launch_failed
+call :display_message press_key
+pause >nul
 exit /b 1
 
 :startup_failed
 echo.
-echo [ERROR] Drama Canvas could not start.
-pause
+call :display_message startup_failed
+call :display_message press_key
+pause >nul
 exit /b 1
+
+:display_message
+set "DC_MESSAGE_KEY=%~1"
+"%windir%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $m = Get-Content -LiteralPath $env:DC_MESSAGES -Raw -Encoding UTF8 | ConvertFrom-Json; [Console]::WriteLine([string]($m.($env:DC_MESSAGE_KEY)))"
+if not errorlevel 1 exit /b 0
+if /i "%DC_MESSAGE_KEY%"=="not_found" echo [ERROR] Python 3.10 or newer was not found. Install Python 3.10+ from python.org and enable "Add Python to PATH".
+if /i "%DC_MESSAGE_KEY%"=="launch_failed" echo [ERROR] DramaCanvas failed to run. See the messages above.
+if /i "%DC_MESSAGE_KEY%"=="startup_failed" echo [ERROR] DramaCanvas could not start.
+if /i "%DC_MESSAGE_KEY%"=="press_key" echo Press any key to exit...
+exit /b 0

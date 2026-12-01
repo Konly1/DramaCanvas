@@ -1,0 +1,6 @@
+{
+  "not_found": "[错误] 未找到 Python 3.10 或更高版本。\r\n请从 python.org 安装 Python 3.10+ 后重新运行本文件。\r\n安装时请勾选 \"Add Python to PATH\"。",
+  "launch_failed": "[错误] 剧情画布运行出错。请查看上方提示信息。",
+  "startup_failed": "[错误] 剧情画布无法启动。",
+  "press_key": "按任意键退出..."
+}
