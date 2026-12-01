@@ -108,7 +108,10 @@ def _validate_library(library, demo):
         raise LaunchError(
             "--library 不能位于默认正式项目库内或包含默认正式项目库"
             "（不安全的重叠）；请使用独立目录")
-    if demo:
+    if demo and default.is_absolute():
+        # A relative DEFAULT_LIBRARY is only a safety sentinel, not a real
+        # production drive; resolving it against the current directory would
+        # reject every demo library on that same drive.
         library_drive = os.path.splitdrive(_normalized(library))[0]
         production_drive = os.path.splitdrive(_normalized(default))[0]
         if production_drive and library_drive == production_drive:

@@ -140,6 +140,22 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("重叠", stderr)
 
+    def test_relative_default_library_allows_separate_demo_library(self):
+        self.assertFalse(app.DEFAULT_LIBRARY.is_absolute())
+        with tempfile.TemporaryDirectory() as tmp:
+            library = Path(tmp) / "demo-library"
+            launch_app._validate_library(library, demo=True)
+
+    @unittest.skipUnless(os.name == "nt", "Windows drive semantics")
+    def test_absolute_default_library_still_rejects_demo_on_production_drive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            default = Path(tmp) / "production" / "library"
+            library = Path(tmp) / "demo-library"
+            with mock.patch.object(app, "DEFAULT_LIBRARY", default):
+                with self.assertRaises(launch_app.LaunchError) as raised:
+                    launch_app._validate_library(library, demo=True)
+        self.assertIn("磁盘", str(raised.exception))
+
     def test_occupied_port_is_not_reused(self):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp) / "library"

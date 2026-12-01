@@ -4,6 +4,15 @@ DramaCanvas is a local-first, vendor-neutral four-stage production workbench for
 
 The storyboard and image-generation stages are the matured, manually validated parts. Video review and delivery remain partial/prototype capabilities rather than a completed production loop.
 
+## Windows quick start (ZIP)
+
+1. Download the project ZIP, then extract it to a normal writable folder (right-click the ZIP, choose Extract All). Do not double-click files from inside the ZIP preview.
+2. Make sure Python 3.10 or newer is installed, and that Microsoft Edge or Google Chrome is installed. The launchers do not download or install either one.
+3. Double-click `Start-DramaCanvas.bat` to open the workspace. The first run creates `local-library\MyProject` beside the `.bat`; later runs reopen that same saved project.
+4. Double-click `Start-Demo.bat` to launch the built-in demo without touching your saved workspace.
+
+The launchers create a local `local-library` directory, start their own loopback-only server, and do not reuse an existing server or port. Keep the terminal window open while you work. Press Ctrl+C in that terminal to stop the local service; the Python process and server stop with it. After it has stopped, double-click the `.bat` again and the persisted project is reopened. If Python cannot start or exits with an error, the terminal pauses so you can read the message.
+
 ## Requirements
 
 - Windows 10/11 for the desktop launcher (it uses an installed Edge or Chrome in `--app` mode).
