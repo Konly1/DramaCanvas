@@ -97,6 +97,6 @@ docs/                         项目构想与阶段性成果报告
 
 ## 协作
 
-欢迎在专业前端交互设计、AI 图像/视频管线、ComfyUI 或供应商适配器、DaVinci Resolve 交换（XML/EDL）以及桌面打包方面参与协作。当前状态与路线图见阶段性成果报告：[DramaCanvas 项目构想与阶段性成果报告书](docs/DramaCanvas-项目构想与阶段性成果报告书.md)。
+欢迎在专业前端交互设计、AI 图像/视频管线、ComfyUI 或供应商适配器、DaVinci Resolve 交换（XML/EDL）以及桌面打包方面参与协作。当前状态与路线图见阶段性成果报告：[DramaCanvas 项目构想与阶段性成果报告书](docs/REPORT.md)。
 
 本仓库不包含私有项目数据。`.drama_canvas` 只是保留路径，用于拦截误开的默认库；请始终传入你自己可写的 `--library` 目录。
